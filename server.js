@@ -1793,16 +1793,16 @@ app.post('/api/company-save-solar-rates', (req, res) => {
 });
 
 app.post('/api/public-job-apply', async (req, res) => {
-  const { fullName, phone, email, district, roleApplied, nationalId, idFrontPhoto, idBackPhoto, qualification, certificatePdf, experience } = req.body || {};
+  const { fullName, phone, email, district, roleApplied, nationalId, idFrontPhoto, idBackPhoto, qualification, certificatePdf, experience, applicantSignature } = req.body || {};
   const cleanNid = String(nationalId || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
-  if (!fullName || !phone || !email) {
-    return res.status(400).json({ success: false, message: 'Enter your Full Name, Phone Number, and Email Address.' });
+  if (!fullName || !phone || !email || !applicantSignature) {
+    return res.status(400).json({ success: false, message: 'Fill in Full Name, Phone, Email, and sign your Digital Signature.' });
   }
   if (!/^[A-Z0-9]{8}$/.test(cleanNid)) {
     return res.status(400).json({ success: false, message: '❌ Invalid Malawi National ID! Enter your exact 8-character Malawi National ID Number.' });
   }
   if (!idFrontPhoto || !idBackPhoto) {
-    return res.status(400).json({ success: false, message: '❌ Upload BOTH the Front Photo and Back Photo of your Malawi National ID.' });
+    return res.status(400).json({ success: false, message: '❌ Upload BOTH Front and Back photos of your Malawi National ID.' });
   }
 
   const appItem = {
@@ -1818,39 +1818,30 @@ app.post('/api/public-job-apply', async (req, res) => {
     qualification: String(qualification || 'MSCE').trim(),
     certificatePdf: String(certificatePdf || ''),
     experience: String(experience || '').trim(),
+    applicantSignature: String(applicantSignature).trim(),
     status: 'PENDING_ADMIN',
     appliedAt: new Date().toLocaleString(),
     appInstallLink: ''
   };
 
   db.publicJobApplications = [appItem, ...(db.publicJobApplications || [])];
-  pushTenantNotif('CMP-MIGO-HQ', `📋 New ${appItem.roleApplied} Application: ${appItem.fullName}`, `Malawi ID: ${cleanNid} | Qual: ${appItem.qualification} | Phone: ${appItem.phone} | Email: ${appItem.email}`);
+  pushTenantNotif('CMP-MIGO-HQ', `📋 New ${appItem.roleApplied} Application: ${appItem.fullName}`, `Malawi ID: ${cleanNid} | Qual: ${appItem.qualification} | Signed: ${appItem.applicantSignature}`);
 
-  // Send instant Email notification alert to mobiflexinternationalglobal2@gmail.com
-  const targetNotifyEmail = db.supportContact?.email || 'mobiflexinternationalglobal2@gmail.com';
-  db.emailOutbox = [
-    {
-      id: `EML-${Date.now().toString().slice(-6)}`,
-      to: targetNotifyEmail,
-      subject: `New Job Application (${appItem.roleApplied}) — ${appItem.fullName} [Malawi ID: ${cleanNid}]`,
-      body: `Applicant: ${appItem.fullName}\nRole: ${appItem.roleApplied}\nMalawi National ID: ${cleanNid}\nQualification: ${appItem.qualification}\nPhone: ${appItem.phone}\nEmail: ${appItem.email}\nDistrict: ${appItem.district}`,
-      sentAt: new Date().toLocaleString()
-    },
-    ...(db.emailOutbox || [])
-  ];
+  const hqEmail = db.supportContact?.email || 'mobiflexinternationalglobal2@gmail.com';
   try {
-    await fetch('https://formsubmit.co' + encodeURIComponent(targetNotifyEmail), {
+    await fetch('https://formsubmit.co' + encodeURIComponent(hqEmail), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({
         _subject: `New MobiFlex Application: ${appItem.fullName} (${appItem.roleApplied})`,
-        Applicant_Name: appItem.fullName,
+        Full_Name: appItem.fullName,
         Malawi_National_ID: cleanNid,
-        Position_Applied: appItem.roleApplied,
+        Position: appItem.roleApplied,
         Qualification: appItem.qualification,
-        Phone_Number: appItem.phone,
-        Applicant_Email: appItem.email,
-        District: appItem.district
+        Phone: appItem.phone,
+        Email: appItem.email,
+        District: appItem.district,
+        Digital_Signature: appItem.applicantSignature
       })
     });
   } catch {}
@@ -1859,53 +1850,50 @@ app.post('/api/public-job-apply', async (req, res) => {
   res.json({ success: true, application: appItem });
 });
 
-app.post('/api/admin-approve-job-application', (req, res) => {
-  const { jobId, decision, password } = req.body || {};
+app.post('/api/admin-approve-job-application', async (req, res) => {
+  const { jobId, decision, tempPassword } = req.body || {};
   const found = (db.publicJobApplications || []).find(j => j.id === jobId);
   if (!found) return res.status(404).json({ success: false, message: 'Application not found.' });
 
   const roleLower = String(found.roleApplied || '').toLowerCase();
   const isManager = roleLower.includes('manager');
   const isSolar = roleLower.includes('solar');
-  const installLink = isManager
-    ? 'https://onrender.com'
-    : (isSolar ? 'https://onrender.com' : 'https://onrender.com');
+  const sub = isManager ? 'mobiflex-manager' : (isSolar ? 'mobiflex-solar-agent' : 'mobiflex-phone-agent');
+  const installLink = `https://${sub}.onrender.com`;
 
   if (decision === 'APPROVED') {
-    const genPass = String(password || Math.floor(100000 + Math.random() * 900000));
+    const genPass = String(tempPassword || '').trim() || `Mobi@${Math.floor(1000 + Math.random() * 9000)}`;
     if (isManager) {
-      const newMgr = {
-        id: `MGR-${Date.now().toString().slice(-6)}`,
-        companyId: 'CMP-MIGO-HQ',
-        name: found.fullName,
-        phone: found.phone,
-        email: found.email,
-        password: genPass,
-        branch: found.district,
-        nationalId: found.nationalId,
-        qualification: found.qualification,
-        status: 'ACTIVE'
-      };
-      db.managers = [newMgr, ...(db.managers || [])];
+      db.managers = [
+        { id: `MGR-${Date.now().toString().slice(-6)}`, companyId: 'CMP-MIGO-HQ', name: found.fullName, phone: found.phone, email: found.email, password: genPass, branch: found.district, nationalId: found.nationalId, qualification: found.qualification, status: 'ACTIVE' },
+        ...(db.managers || [])
+      ];
     } else {
-      const newAgt = {
-        id: `AGT-${Date.now().toString().slice(-6)}`,
-        companyId: 'CMP-MIGO-HQ',
-        name: found.fullName,
-        phone: found.phone,
-        email: found.email,
-        password: genPass,
-        branch: found.district,
-        nationalId: found.nationalId,
-        qualification: found.qualification,
-        roleType: isSolar ? 'SOLAR_AGENT' : 'PHONE_AGENT',
-        status: 'ACTIVE'
-      };
-      db.agents = [newAgt, ...(db.agents || [])];
+      db.agents = [
+        { id: `AGT-${Date.now().toString().slice(-6)}`, companyId: 'CMP-MIGO-HQ', name: found.fullName, phone: found.phone, email: found.email, password: genPass, branch: found.district, nationalId: found.nationalId, qualification: found.qualification, roleType: isSolar ? 'SOLAR_AGENT' : 'PHONE_AGENT', status: 'ACTIVE' },
+        ...(db.agents || [])
+      ];
     }
+
     db.publicJobApplications = (db.publicJobApplications || []).map(j =>
       j.id === jobId ? { ...j, status: 'APPROVED', appInstallLink: installLink, approvedAt: new Date().toLocaleString(), issuedEmail: found.email, issuedPassword: genPass } : j
     );
+
+    // Send Approval Email directly to the Applicant with Login Email, Temporary Password & App Link!
+    try {
+      await fetch('https://formsubmit.co' + encodeURIComponent(found.email), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          _subject: `Congratulations ${found.fullName}! Your MobiFlex ${found.roleApplied} Account is Approved`,
+          Message: `Your MobiFlex International Global application for ${found.roleApplied} has been APPROVED.`,
+          App_Install_Link: installLink,
+          Login_Email: found.email,
+          Temporary_Password: genPass,
+          Instructions: 'Open the App Link on your phone, tap Add to Home Screen to install, and sign in with your Email and Temporary Password.'
+        })
+      });
+    } catch {}
   } else {
     db.publicJobApplications = (db.publicJobApplications || []).map(j =>
       j.id === jobId ? { ...j, status: 'REJECTED' } : j
