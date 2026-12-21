@@ -509,7 +509,7 @@ app.get('/api/solar-state', (req, res) => {
       { id: 'SOL-2', brand: 'd.light', model: 'X1000 Solar TV & 4-Room Lighting System', price: 420000, deposit: 65000 },
       { id: 'SOL-3', brand: 'MobiSolar', model: 'AgriPump 500W Solar Water Pump Kit', price: 680000, deposit: 120000 }
     ],
-    solarPackagesConfig: db.solarPackagesConfig || { starter: { name: 'Starter Solar Pack', maxSolarAgents: 3, maxSolarManagers: 1, price: 75000 }, growth: { name: 'Growth Solar Pack', maxSolarAgents: 10, maxSolarManagers: 3, price: 180000 }, enterprise: { name: 'Enterprise Solar Pack', maxSolarAgents: 999, maxSolarManagers: 50, price: 350000 } }, companySolarAgreements: db.companySolarAgreements || [], supportContact: db.supportContact || { email: 'support@mobiflex.mw', whatsapp: '+265999000000' }, appBranding: db.appBranding || {}, brandingPackagePrice: Number(db.brandingPackagePrice ?? 25000), companyCustomBranding: db.companyCustomBranding || {}, solarLoans: db.solarLoans || [], solarSmsOutbox: db.solarSmsOutbox || [], solarCommissionQueue: db.solarCommissionQueue || [], solarCommissionTransfers: db.solarCommissionTransfers || [], solarManagerStockReports: db.solarManagerStockReports || [],
+    solarPackagesConfig: db.solarPackagesConfig || { starter: { name: 'Starter Solar Pack', maxSolarAgents: 3, maxSolarManagers: 1, price: 75000 }, growth: { name: 'Growth Solar Pack', maxSolarAgents: 10, maxSolarManagers: 3, price: 180000 }, enterprise: { name: 'Enterprise Solar Pack', maxSolarAgents: 999, maxSolarManagers: 50, price: 350000 } }, companySolarAgreements: db.companySolarAgreements || [], supportContact: db.supportContact || { email: 'support@mobiflex.mw', whatsapp: '+265999000000' }, publicJobApplications: db.publicJobApplications || [], appBranding: db.appBranding || {}, brandingPackagePrice: Number(db.brandingPackagePrice ?? 25000), companyCustomBranding: db.companyCustomBranding || {}, solarLoans: db.solarLoans || [], solarSmsOutbox: db.solarSmsOutbox || [], solarCommissionQueue: db.solarCommissionQueue || [], solarCommissionTransfers: db.solarCommissionTransfers || [], solarManagerStockReports: db.solarManagerStockReports || [],
     solarTillConfig: db.solarTillConfig || { airtelTill: '', tnmTill: '' }, issuedSolarTokens: db.issuedSolarTokens || [], solarSerialInventory: db.solarSerialInventory || [], solarTillConfig: db.solarTillConfig || { airtelTill: '', tnmTill: '' }, solarAutoBillingEnabled: Boolean(db.solarAutoBillingEnabled), solarPaychanguBalance: Number(db.solarPaychanguBalance || 0), solarPaychanguTransactions: db.solarPaychanguTransactions || [], pendingSolarAgents: db.pendingSolarAgents || [], solarPendingApps: db.solarPendingApps || [], solarRatesConfig: db.solarRatesConfig || { depositPercent: 20, interest3m: 15, interest6m: 30, interest12m: 45, interest24m: 65, solarAgentCommissionPercent: 5 }
   });
 });
@@ -1434,7 +1434,7 @@ app.post('/api/manager-lock-payout', (req, res) => {
 });
 
 app.get('/api/app-branding', (req, res) => {
-  res.json({ success: true, solarPackagesConfig: db.solarPackagesConfig || { starter: { name: 'Starter Solar Pack', maxSolarAgents: 3, maxSolarManagers: 1, price: 75000 }, growth: { name: 'Growth Solar Pack', maxSolarAgents: 10, maxSolarManagers: 3, price: 180000 }, enterprise: { name: 'Enterprise Solar Pack', maxSolarAgents: 999, maxSolarManagers: 50, price: 350000 } }, companySolarAgreements: db.companySolarAgreements || [], supportContact: db.supportContact || { email: 'support@mobiflex.mw', whatsapp: '+265999000000' }, appBranding: db.appBranding || {}, brandingPackagePrice: Number(db.brandingPackagePrice ?? 25000), companyCustomBranding: db.companyCustomBranding || {} });
+  res.json({ success: true, solarPackagesConfig: db.solarPackagesConfig || { starter: { name: 'Starter Solar Pack', maxSolarAgents: 3, maxSolarManagers: 1, price: 75000 }, growth: { name: 'Growth Solar Pack', maxSolarAgents: 10, maxSolarManagers: 3, price: 180000 }, enterprise: { name: 'Enterprise Solar Pack', maxSolarAgents: 999, maxSolarManagers: 50, price: 350000 } }, companySolarAgreements: db.companySolarAgreements || [], supportContact: db.supportContact || { email: 'support@mobiflex.mw', whatsapp: '+265999000000' }, publicJobApplications: db.publicJobApplications || [], appBranding: db.appBranding || {}, brandingPackagePrice: Number(db.brandingPackagePrice ?? 25000), companyCustomBranding: db.companyCustomBranding || {} });
 });
 
 app.post('/api/save-app-branding', (req, res) => {
@@ -1790,6 +1790,62 @@ app.post('/api/company-save-solar-rates', (req, res) => {
   }
   saveDb();
   res.json({ success: true, rates: db.tenantSolarRates[cid], db });
+});
+
+app.post('/api/public-job-apply', (req, res) => {
+  const { fullName, phone, email, district, roleApplied, experience } = req.body || {};
+  if (!fullName || !phone || !roleApplied) {
+    return res.status(400).json({ success: false, message: 'Enter your Full Name, Phone Number, and Role.' });
+  }
+  const appItem = {
+    id: `JOB-${Date.now().toString().slice(-6)}`,
+    fullName: String(fullName).trim(),
+    phone: String(phone).trim(),
+    email: String(email || '').trim(),
+    district: String(district || 'Lilongwe').trim(),
+    roleApplied: String(roleApplied).trim(),
+    experience: String(experience || '').trim(),
+    status: 'PENDING_ADMIN',
+    appliedAt: new Date().toLocaleString(),
+    appInstallLink: ''
+  };
+  db.publicJobApplications = [appItem, ...(db.publicJobApplications || [])];
+  pushTenantNotif('CMP-MIGO-HQ', `📋 New Agent Application: ${appItem.fullName}`, `${appItem.roleApplied} (${appItem.district}) — Phone: ${appItem.phone}`);
+  saveDb();
+  res.json({ success: true, application: appItem });
+});
+
+app.post('/api/admin-approve-job-application', (req, res) => {
+  const { jobId, decision, password } = req.body || {};
+  const found = (db.publicJobApplications || []).find(j => j.id === jobId);
+  if (!found) return res.status(404).json({ success: false, message: 'Application not found.' });
+
+  const isSolar = String(found.roleApplied || '').toLowerCase().includes('solar');
+  const installLink = isSolar ? 'https://onrender.com' : 'https://onrender.com';
+
+  if (decision === 'APPROVED') {
+    const newAgt = {
+      id: `AGT-${Date.now().toString().slice(-6)}`,
+      companyId: 'CMP-MIGO-HQ',
+      name: found.fullName,
+      phone: found.phone,
+      email: found.email || `${found.phone.replace(/\D/g, '')}@mobiflex.mw`,
+      password: String(password || '123456'),
+      branch: found.district,
+      roleType: isSolar ? 'SOLAR_AGENT' : 'PHONE_AGENT',
+      status: 'ACTIVE'
+    };
+    db.agents = [newAgt, ...(db.agents || [])];
+    db.publicJobApplications = (db.publicJobApplications || []).map(j =>
+      j.id === jobId ? { ...j, status: 'APPROVED', appInstallLink: installLink, approvedAt: new Date().toLocaleString(), issuedEmail: newAgt.email, issuedPassword: newAgt.password } : j
+    );
+  } else {
+    db.publicJobApplications = (db.publicJobApplications || []).map(j =>
+      j.id === jobId ? { ...j, status: 'REJECTED' } : j
+    );
+  }
+  saveDb();
+  res.json({ success: true, installLink, db });
 });
 
 app.get('/api/state', (req, res) => res.json(getTenantView(getCid(req))));
