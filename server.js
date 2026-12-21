@@ -1792,25 +1792,69 @@ app.post('/api/company-save-solar-rates', (req, res) => {
   res.json({ success: true, rates: db.tenantSolarRates[cid], db });
 });
 
-app.post('/api/public-job-apply', (req, res) => {
-  const { fullName, phone, email, district, roleApplied, experience } = req.body || {};
-  if (!fullName || !phone || !roleApplied) {
-    return res.status(400).json({ success: false, message: 'Enter your Full Name, Phone Number, and Role.' });
+app.post('/api/public-job-apply', async (req, res) => {
+  const { fullName, phone, email, district, roleApplied, nationalId, idFrontPhoto, idBackPhoto, qualification, certificatePdf, experience } = req.body || {};
+  const cleanNid = String(nationalId || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (!fullName || !phone || !email) {
+    return res.status(400).json({ success: false, message: 'Enter your Full Name, Phone Number, and Email Address.' });
   }
+  if (!/^[A-Z0-9]{8}$/.test(cleanNid)) {
+    return res.status(400).json({ success: false, message: '❌ Invalid Malawi National ID! Enter your exact 8-character Malawi National ID Number.' });
+  }
+  if (!idFrontPhoto || !idBackPhoto) {
+    return res.status(400).json({ success: false, message: '❌ Upload BOTH the Front Photo and Back Photo of your Malawi National ID.' });
+  }
+
   const appItem = {
     id: `JOB-${Date.now().toString().slice(-6)}`,
     fullName: String(fullName).trim(),
     phone: String(phone).trim(),
-    email: String(email || '').trim(),
+    email: String(email).trim(),
     district: String(district || 'Lilongwe').trim(),
-    roleApplied: String(roleApplied).trim(),
+    roleApplied: String(roleApplied || 'Solar Field Agent').trim(),
+    nationalId: cleanNid,
+    idFrontPhoto: String(idFrontPhoto),
+    idBackPhoto: String(idBackPhoto),
+    qualification: String(qualification || 'MSCE').trim(),
+    certificatePdf: String(certificatePdf || ''),
     experience: String(experience || '').trim(),
     status: 'PENDING_ADMIN',
     appliedAt: new Date().toLocaleString(),
     appInstallLink: ''
   };
+
   db.publicJobApplications = [appItem, ...(db.publicJobApplications || [])];
-  pushTenantNotif('CMP-MIGO-HQ', `📋 New Agent Application: ${appItem.fullName}`, `${appItem.roleApplied} (${appItem.district}) — Phone: ${appItem.phone}`);
+  pushTenantNotif('CMP-MIGO-HQ', `📋 New ${appItem.roleApplied} Application: ${appItem.fullName}`, `Malawi ID: ${cleanNid} | Qual: ${appItem.qualification} | Phone: ${appItem.phone} | Email: ${appItem.email}`);
+
+  // Send instant Email notification alert to mobiflexinternationalglobal2@gmail.com
+  const targetNotifyEmail = db.supportContact?.email || 'mobiflexinternationalglobal2@gmail.com';
+  db.emailOutbox = [
+    {
+      id: `EML-${Date.now().toString().slice(-6)}`,
+      to: targetNotifyEmail,
+      subject: `New Job Application (${appItem.roleApplied}) — ${appItem.fullName} [Malawi ID: ${cleanNid}]`,
+      body: `Applicant: ${appItem.fullName}\nRole: ${appItem.roleApplied}\nMalawi National ID: ${cleanNid}\nQualification: ${appItem.qualification}\nPhone: ${appItem.phone}\nEmail: ${appItem.email}\nDistrict: ${appItem.district}`,
+      sentAt: new Date().toLocaleString()
+    },
+    ...(db.emailOutbox || [])
+  ];
+  try {
+    await fetch('https://formsubmit.co' + encodeURIComponent(targetNotifyEmail), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        _subject: `New MobiFlex Application: ${appItem.fullName} (${appItem.roleApplied})`,
+        Applicant_Name: appItem.fullName,
+        Malawi_National_ID: cleanNid,
+        Position_Applied: appItem.roleApplied,
+        Qualification: appItem.qualification,
+        Phone_Number: appItem.phone,
+        Applicant_Email: appItem.email,
+        District: appItem.district
+      })
+    });
+  } catch {}
+
   saveDb();
   res.json({ success: true, application: appItem });
 });
@@ -1820,24 +1864,47 @@ app.post('/api/admin-approve-job-application', (req, res) => {
   const found = (db.publicJobApplications || []).find(j => j.id === jobId);
   if (!found) return res.status(404).json({ success: false, message: 'Application not found.' });
 
-  const isSolar = String(found.roleApplied || '').toLowerCase().includes('solar');
-  const installLink = isSolar ? 'https://onrender.com' : 'https://onrender.com';
+  const roleLower = String(found.roleApplied || '').toLowerCase();
+  const isManager = roleLower.includes('manager');
+  const isSolar = roleLower.includes('solar');
+  const installLink = isManager
+    ? 'https://onrender.com'
+    : (isSolar ? 'https://onrender.com' : 'https://onrender.com');
 
   if (decision === 'APPROVED') {
-    const newAgt = {
-      id: `AGT-${Date.now().toString().slice(-6)}`,
-      companyId: 'CMP-MIGO-HQ',
-      name: found.fullName,
-      phone: found.phone,
-      email: found.email || `${found.phone.replace(/\D/g, '')}@mobiflex.mw`,
-      password: String(password || '123456'),
-      branch: found.district,
-      roleType: isSolar ? 'SOLAR_AGENT' : 'PHONE_AGENT',
-      status: 'ACTIVE'
-    };
-    db.agents = [newAgt, ...(db.agents || [])];
+    const genPass = String(password || Math.floor(100000 + Math.random() * 900000));
+    if (isManager) {
+      const newMgr = {
+        id: `MGR-${Date.now().toString().slice(-6)}`,
+        companyId: 'CMP-MIGO-HQ',
+        name: found.fullName,
+        phone: found.phone,
+        email: found.email,
+        password: genPass,
+        branch: found.district,
+        nationalId: found.nationalId,
+        qualification: found.qualification,
+        status: 'ACTIVE'
+      };
+      db.managers = [newMgr, ...(db.managers || [])];
+    } else {
+      const newAgt = {
+        id: `AGT-${Date.now().toString().slice(-6)}`,
+        companyId: 'CMP-MIGO-HQ',
+        name: found.fullName,
+        phone: found.phone,
+        email: found.email,
+        password: genPass,
+        branch: found.district,
+        nationalId: found.nationalId,
+        qualification: found.qualification,
+        roleType: isSolar ? 'SOLAR_AGENT' : 'PHONE_AGENT',
+        status: 'ACTIVE'
+      };
+      db.agents = [newAgt, ...(db.agents || [])];
+    }
     db.publicJobApplications = (db.publicJobApplications || []).map(j =>
-      j.id === jobId ? { ...j, status: 'APPROVED', appInstallLink: installLink, approvedAt: new Date().toLocaleString(), issuedEmail: newAgt.email, issuedPassword: newAgt.password } : j
+      j.id === jobId ? { ...j, status: 'APPROVED', appInstallLink: installLink, approvedAt: new Date().toLocaleString(), issuedEmail: found.email, issuedPassword: genPass } : j
     );
   } else {
     db.publicJobApplications = (db.publicJobApplications || []).map(j =>
