@@ -38,7 +38,28 @@ let db = {
   ...readBestDb()
 };
 
+let _ghSyncTimer = null;
+function scheduleGithubDbBackup() {
+  const tok = process.env.GITHUB_TOKEN;
+  if (!tok) return;
+  clearTimeout(_ghSyncTimer);
+  _ghSyncTimer = setTimeout(async () => {
+    try {
+      const apiUrl = 'https://github.com';
+      const getRes = await fetch(apiUrl, { headers: { Authorization: `Bearer ${tok}`, Accept: 'application/vnd.github+json' } });
+      const getJson = getRes.ok ? await getRes.json() : {};
+      const contentB64 = Buffer.from(JSON.stringify(db, null, 2), 'utf8').toString('base64');
+      await fetch(apiUrl, {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${tok}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: 'Auto-persist live database.json', content: contentB64, sha: getJson.sha })
+      });
+    } catch {}
+  }, 4000);
+}
+
 function saveDb() {
+  scheduleGithubDbBackup();
   try {
     const str = JSON.stringify(db, null, 2);
     fs.writeFileSync(DB_FILE + '.tmp', str, 'utf8');
@@ -114,7 +135,7 @@ function getTenantView(rawCid) {
 }
 
 app.post('/api/staff-email-login', (req, res) => {
-  const { role, email, password } = req.body || {};
+  const { role, appPortal, email, password } = req.body || {};
   const idInput = String(email || '').trim().toLowerCase();
   const passInput = String(password || '').trim();
   const list = role === 'MANAGER' ? (db.managers || []) : role === 'MERCHANT' ? (db.merchants || []) : (db.agents || []);
@@ -128,10 +149,17 @@ app.post('/api/staff-email-login', (req, res) => {
   });
 
   if (!found) {
-    return res.status(401).json({ success: false, message: 'Invalid Email/Phone or Password. Check your approved credentials.' });
+    return res.status(401).json({ success: false, message: 'Invalid Email/Phone or Password.' });
   }
   if (found.blocked || found.status === 'BLOCKED') {
-    return res.status(403).json({ success: false, message: 'This account is suspended. Contact your Admin or Manager.' });
+    return res.status(403).json({ success: false, message: 'Account suspended. Contact Admin.' });
+  }
+  // Separate Solar Agents from Phone Agents cleanly
+  if (role === 'AGENT' && appPortal === 'SOLAR_AGENT' && found.roleType !== 'SOLAR_AGENT') {
+    return res.status(403).json({ success: false, message: 'This account is for Phone Sales. Open the Phone Agent App instead.' });
+  }
+  if (role === 'AGENT' && appPortal === 'PHONE_AGENT' && found.roleType === 'SOLAR_AGENT') {
+    return res.status(403).json({ success: false, message: 'This account is for Solar Lock. Open the Solar Agent App instead.' });
   }
   res.json({ success: true, user: found });
 });
