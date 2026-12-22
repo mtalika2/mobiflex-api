@@ -1687,18 +1687,21 @@ app.post('/api/company-verify-solar-pkg-ussd', async (req, res) => {
 });
 
 app.post('/api/company-verify-solar-id', (req, res) => {
-  const typedId = String(req.body?.typedCompanyId || '').trim().toUpperCase();
-  const sessionCid = String(req.body?.sessionCompanyId || '').trim().toUpperCase();
-  const cleanDigits = typedId.replace(/^MOBIFLEX-ORG-/, 'CMP-');
+  const typedRaw = String(req.body?.typedCompanyId || '').trim().toUpperCase();
+  const sessionRaw = String(req.body?.sessionCompanyId || '').trim().toUpperCase();
+  const normTyped = typedRaw.replace(/^MOBIFLEX-ORG-/, 'CMP-');
+  const normSession = sessionRaw.replace(/^MOBIFLEX-ORG-/, 'CMP-');
+
   const found = (db.clientCompanies || []).find(x => {
     const dbCid = String(x.companyId || '').trim().toUpperCase();
-    return dbCid === typedId || dbCid === cleanDigits;
+    return dbCid === typedRaw || dbCid === normTyped;
   });
+
   if (!found) {
-    return res.status(400).json({ success: false, message: `❌ Rejected: Invalid / Unregistered Company ID (${typedId}). Enter your official Mobiflex Company ID.` });
+    return res.status(400).json({ success: false, message: `❌ Company ID (${typedRaw}) not found. Enter your exact Company ID.` });
   }
-  if (sessionCid && String(found.companyId || '').toUpperCase() !== sessionCid && sessionCid !== 'CMP-MIGO-HQ') {
-    return res.status(400).json({ success: false, message: `❌ Rejected: Company ID (${typedId}) belongs to another organization. Use your own ID (${sessionCid}).` });
+  if (normSession && String(found.companyId || '').toUpperCase() !== normSession && normSession !== 'CMP-MIGO-HQ') {
+    return res.status(400).json({ success: false, message: `❌ Company ID (${typedRaw}) belongs to another company. Use ${normSession}.` });
   }
   res.json({
     success: true,
