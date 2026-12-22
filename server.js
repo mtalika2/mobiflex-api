@@ -115,49 +115,26 @@ function getTenantView(rawCid) {
 
 app.post('/api/staff-email-login', (req, res) => {
   const { role, email, password } = req.body || {};
-  const cleanEmail = String(email || '').trim().toLowerCase();
-  const cleanPass = String(password || '').trim();
-  if (!cleanEmail || !cleanPass) {
-    return res.status(400).json({ success: false, message: 'Enter both your registered Email and Password.' });
-  }
-  const pool = role === 'MANAGER' ? (db.managers || []) : (db.agents || []);
-  let found = pool.find(u => String(u.email || '').trim().toLowerCase() === cleanEmail);
-  if (!found && role === 'MANAGER' && cleanEmail === 'noelmtalika751@gmail.com') {
-    found = { id: 'MGR-HQ-OWNER', name: 'Noel Mtalika (HQ Underwriter)', email: cleanEmail, password: cleanPass, companyId: 'CMP-MIGO-HQ', branch: 'Mobiflex HQ', status: 'Active' };
-  }
-  if (!found) {
-    return res.status(401).json({ success: false, message: `No ${role === 'MANAGER' ? 'Manager' : 'Agent'} registered with ${cleanEmail}.` });
-  }
-  if (String(found.status || '').toLowerCase() === 'suspended') {
-    return res.status(403).json({ success: false, message: 'Your account has been suspended by Admin.' });
-  }
-  const savedPass = String(found.password || found.pin || '').trim();
-  if (savedPass && cleanPass !== savedPass) {
-    return res.status(401).json({ success: false, message: 'Incorrect Password. Check the password created by Admin.' });
-  }
-  res.json({ success: true, user: found, companyId: found.companyId || 'CMP-MIGO-HQ' });
-});
+  const idInput = String(email || '').trim().toLowerCase();
+  const passInput = String(password || '').trim();
+  const list = role === 'MANAGER' ? (db.managers || []) : role === 'MERCHANT' ? (db.merchants || []) : (db.agents || []);
 
-let cachedPcOps = { ts: 0, ops: [] }; cachedPcOps.ts = 0;
-async function getFastPaychanguOperators(secret) {
-  if (cachedPcOps.ops.length > 0 && (Date.now() - cachedPcOps.ts) < 3600000) {
-    return cachedPcOps.ops;
+  const found = list.find(u => {
+    const uEmail = String(u.email || '').trim().toLowerCase();
+    const uPhone = String(u.phone || '').replace(/\D/g, '').slice(-9);
+    const inPhone = idInput.replace(/\D/g, '').slice(-9);
+    const idMatches = (uEmail && uEmail === idInput) || (inPhone.length === 9 && uPhone === inPhone);
+    return idMatches && String(u.password || '').trim() === passInput;
+  });
+
+  if (!found) {
+    return res.status(401).json({ success: false, message: 'Invalid Email/Phone or Password. Check your approved credentials.' });
   }
-  const ac = new AbortController();
-  const timer = setTimeout(() => ac.abort(), 15000);
-  try {
-    const opRes = await fetch(PC_HOST + '/mobile-money', {
-      headers: { Accept: 'application/json', Authorization: 'Bearer ' + secret },
-      signal: ac.signal
-    });
-    const opJson = await opRes.json();
-    const ops = Array.isArray(opJson?.data) ? opJson.data : [];
-    if (ops.length > 0) cachedPcOps = { ts: Date.now(), ops };
-    return ops;
-  } finally {
-    clearTimeout(timer);
+  if (found.blocked || found.status === 'BLOCKED') {
+    return res.status(403).json({ success: false, message: 'This account is suspended. Contact your Admin or Manager.' });
   }
-}
+  res.json({ success: true, user: found });
+});
 
 app.post('/api/saas-toggle-subscription-gate', (req, res) => {
   db.subscriptionGateEnabled = req.body?.enabled === true;
