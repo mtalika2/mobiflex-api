@@ -2573,6 +2573,17 @@ db.clientCompanies = (db.clientCompanies || []).map(x =>
     : x
 );
 
+const pathMod = require('path');
+const portalsRoot = pathMod.join(__dirname, 'public_portals');
+if (fs.existsSync(portalsRoot)) {
+  const slugs = ['admin', 'manager', 'company', 'solar-agent', 'solar-customer', 'phone-agent', 'phone-customer', 'merchant'];
+  for (const s of slugs) {
+    app.use('/' + s, express.static(pathMod.join(portalsRoot, s)));
+    app.get('/' + s + '/*', (req, res) => res.sendFile(pathMod.join(portalsRoot, s, 'index.html')));
+  }
+  app.use('/', express.static(pathMod.join(portalsRoot, 'home')));
+}
+
 app.listen(5000, '0.0.0.0', () => console.log('MIGO Enterprise Backend running cleanly on port 5000'));
 process.on('uncaughtException', (err) => { console.error('Shielded Exception:', err.message); });
 process.on('unhandledRejection', (err) => { console.error('Shielded Rejection:', err); });

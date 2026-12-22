@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MobiFlex International Global</title>
+<style>
+*{box-sizing:border-box;font-family:system-ui,sans-serif}body{margin:0;background:#f8fafc;color:#0f172a}
+header{background:#046c4e;color:#fff;text-align:center;padding:30px 16px;border-bottom:4px solid #f59e0b}
+header h1{margin:0;font-size:30px;letter-spacing:2px}header p{margin:6px 0 0;color:#fde68a;font-size:13px;font-weight:700}
+nav{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:12px;background:#fff;border-bottom:1px solid #e2e8f0}
+nav button{background:#046c4e;color:#fff;border:0;padding:9px 14px;border-radius:8px;font-weight:700;cursor:pointer;font-size:12px}
+nav button.on{background:#064e3b;outline:2px solid #f59e0b}
+nav button.dark{background:#0f172a;color:#fde68a}
+main{max-width:880px;margin:24px auto;padding:0 16px}
+.sec{display:none;background:#fff;padding:24px;border-radius:16px;border:1px solid #e2e8f0;box-shadow:0 4px 16px rgba(15,23,42,.05)}
+.sec.on{display:block}h2{color:#046c4e;margin-top:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:14px}
+.box{background:#f1f5f9;padding:16px;border-radius:12px;border-left:4px solid #046c4e;display:flex;flex-direction:column;justify-content:space-between;gap:10px}
+.box h4{margin:0;color:#0f172a}.box p{margin:0;font-size:12px;color:#475569;line-height:1.5}
+label{display:block;font-weight:700;font-size:12px;margin:10px 0 4px}
+input,select,textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:9px;font-size:13px}
+.btn{margin-top:14px;width:100%;padding:12px;background:#046c4e;color:#fff;border:0;border-radius:10px;font-weight:800;cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
+.btn.amber{background:#f59e0b;color:#0f172a}.btn.indigo{background:#4338ca;color:#fff}
+.msg{margin-top:12px;padding:16px;border-radius:12px;font-weight:700;font-size:13px;display:none;line-height:1.6}
+.ok{display:block;background:#dcfce7;color:#166534;border:1px solid #22c55e}.err{display:block;background:#fee2e2;color:#991b1b;border:1px solid #ef4444}
+</style>
+</head>
+<body>
+<header><h1>MOBIFLEX</h1><div>INTERNATIONAL GLOBAL</div><p>Clean Energy &amp; Smart Device Access Across Malawi</p></header>
+<nav>
+<button class="on" onclick="go('home',this)">Home</button>
+<button onclick="go('merch',this)">Merchant Register</button>
+<button onclick="go('comp',this)">Company Register</button>
+<button onclick="go('job',this)">Job Application</button>
+<button onclick="go('chk',this)">Check Approval &amp; Install App</button>
+<button class="dark" onclick="go('apps',this)">🔒 Open All Apps</button>
+<button onclick="go('cnt',this)">Contact</button>
+</nav>
+<main>
+<div id="home" class="sec on">
+<h2>Welcome to MobiFlex International Global</h2>
+<p>Connecting merchants, partner companies, and field teams across all 28 districts of Malawi with PAYG Solar Lock and Smart Device Financing.</p>
+<div class="grid">
+<div class="box"><div><h4>Merchant Network</h4><p>Apply to register your shop for financed device handovers and instant settlements.</p></div></div>
+<div class="box"><div><h4>Company Partnership</h4><p>Apply to register your organization for multi-branch PAYG operations.</p></div></div>
+<div class="box"><div><h4>Field Careers</h4><p>Apply as a Solar or Phone Agent and receive your app install link once approved.</p></div></div>
+</div>
+</div>
+
+<div id="merch" class="sec">
+<h2>Merchant Application</h2>
+<form id="f-merch" onsubmit="sendMerch(event)">
+<label>Owner Full Name *</label><input id="mo" required>
+<label>Shop Name *</label><input id="ms" required>
+<label>Phone (099/088) *</label><input id="mp" required>
+<label>Email *</label><input id="me" type="email" required>
+<label>Password *</label><input id="mw" required>
+<label>District *</label><select id="md"></select>
+<button type="submit" class="btn">Submit Merchant Application</button>
+</form>
+<div id="mm" class="msg"></div>
+</div>
+
+<div id="comp" class="sec">
+<h2>Company Registration Application</h2>
+<form id="f-comp" onsubmit="sendComp(event)">
+<label>Company Name *</label><input id="cn" required>
+<label>Director Full Name (Digital Signature) *</label><input id="co" required>
+<label>Phone (099/088) *</label><input id="cp" required>
+<label>Official Email *</label><input id="ce" type="email" required>
+<label>Password *</label><input id="cw" required>
+<label>Operating District / Town *</label><select id="cd"></select>
+<button type="submit" class="btn">Submit Company Application</button>
+</form>
+<div id="cm" class="msg"></div>
+</div>
+
+<div id="job" class="sec">
+<h2>Full Staff Job Application (Agent or Branch Manager)</h2>
+<p style="font-size:12px;color:#475569">Complete your full profile, Malawi National ID (Front &amp; Back photos), Email, and Academic Qualification below:</p>
+<form id="f-job" onsubmit="sendJob(event)">
+<label>Full Name (As on Malawi National ID) *</label><input id="jn" placeholder="e.g. Chimwemwe Banda" required>
+<label>Malawi National ID Number (8 Characters) *</label><input id="jnid" maxlength="8" placeholder="e.g. M1234567" style="text-transform:uppercase;font-family:monospace;font-weight:bold" required>
+<label>Malawi National ID — FRONT Photo *</label><input id="jid-front" type="file" accept="image/*" required>
+<label>Malawi National ID — BACK Photo *</label><input id="jid-back" type="file" accept="image/*" required>
+<label>Mobile Money Phone Number (099/088) *</label><input id="jp" placeholder="e.g. 0999123456" required>
+<label>Active Email Address (Required for App Login) *</label><input id="je" type="email" placeholder="e.g. yourname@gmail.com" required>
+<label>District / Town *</label><select id="jd"></select>
+<label>Position Applying For (Agent or Manager) *</label>
+<select id="jr">
+  <option value="Solar Field Agent">Solar Field Agent</option>
+  <option value="Phone Field Agent">Phone Field Agent</option>
+  <option value="Branch Manager">Branch Manager</option>
+</select>
+<label>Highest Education Qualification (Pepala La Maphunziro) *</label>
+<select id="jqual">
+  <option value="MSCE">MSCE (Malawi School Certificate of Education)</option>
+  <option value="Certificate">Certificate (Business / Sales / Technical)</option>
+  <option value="Diploma">Diploma (Business Admin / Accounting / IT / Marketing)</option>
+  <option value="Bachelor Degree">Bachelor's Degree</option>
+</select>
+<label>Upload Academic Certificate / CV (PDF or Image)</label><input id="jcert" type="file" accept="application/pdf,image/*">
+<label>Work Experience &amp; References</label><textarea id="jx" rows="2" placeholder="Describe your previous experience..."></textarea>
+<label>Applicant Digital Signature (Type Your Full Legal Name) *</label><input id="jsig" placeholder="Sign your full name here *" style="font-style:italic;font-weight:bold" required><label style="display:flex;align-items:center;gap:8px;margin-top:10px;cursor:pointer"><input type="checkbox" style="width:auto" required><span>I confirm all details, Malawi National ID photos, and certificates above are genuine and legally signed by me.</span></label><button type="submit" class="btn">Submit Signed Application →</button>
+</form>
+<div id="jm" class="msg"></div>
+</div>
+
+<div id="chk" class="sec">
+<h2>Check Approval &amp; Install Your App</h2>
+<p style="font-size:13px;color:#475569">Enter your registered phone number to check if MobiFlex Admin has approved your application and open your App Install Link:</p>
+<label>Registered Phone Number *</label><input id="kp" placeholder="0999123456">
+<button class="btn" type="button" onclick="chkJob()">Check Approval Status</button>
+<div id="km" class="msg"></div>
+</div>
+
+<div id="apps" class="sec">
+<h2>MobiFlex Portals &amp; Apps Launcher (24/7 Live)</h2>
+<p style="font-size:13px;color:#475569">Select your authorized portal below to open your application:</p>
+<div class="grid">
+<div class="box"><div><h4>Super Admin Portal</h4><p>Global platform approvals, PayChangu keys, branding &amp; governance.</p></div><a class="btn indigo" href="https://mobiflex-admin.onrender.com" target="_blank">Open Super Admin</a></div>
+<div class="box"><div><h4>Branch Manager Portal</h4><p>Approve customer loans, activate Solar serials &amp; manage agents.</p></div><a class="btn" href="https://mobiflex-manager.onrender.com" target="_blank">Open Manager Portal</a></div>
+<div class="box"><div><h4>Company Admin Portal</h4><p>Manage company branches, Solar &amp; Phone staff, and wallets.</p></div><a class="btn indigo" href="https://mobiflex-company.onrender.com" target="_blank">Open Company Portal</a></div>
+<div class="box"><div><h4>Solar Field Agent App</h4><p>Enroll Solar customers, verify serial numbers &amp; track commissions.</p></div><a class="btn amber" href="https://mobiflex-solar-agent.onrender.com" target="_blank">Open Solar Agent App</a></div>
+<div class="box"><div><h4>Solar Customer Portal</h4><p>Pay Solar installments &amp; view 20-digit unlock tokens.</p></div><a class="btn amber" href="https://mobiflex-solar-customer.onrender.com" target="_blank">Open Solar Customer</a></div>
+<div class="box"><div><h4>Phone Field Agent App</h4><p>Onboard smartphone loan customers &amp; track commissions.</p></div><a class="btn" href="https://mobiflex-phone-agent.onrender.com" target="_blank">Open Phone Agent App</a></div>
+<div class="box"><div><h4>Phone Customer App</h4><p>Check phone lock status &amp; pay installments via USSD.</p></div><a class="btn" href="https://mobiflex-phone-customer.onrender.com" target="_blank">Open Phone Customer</a></div>
+<div class="box"><div><h4>Merchant Settlement Portal</h4><p>Manage shop handovers &amp; instant PayChangu settlements.</p></div><a class="btn" href="https://mobiflex-merchant.onrender.com" target="_blank">Open Merchant Portal</a></div>
+</div>
+</div>
+
+<div id="cnt" class="sec">
+<h2>Contact MobiFlex</h2>
+<p><strong>WhatsApp:</strong> 0994756002</p>
+<p><strong>Email:</strong> mobiflexinternationalglobal2@gmail.com</p>
+<p><strong>Facebook:</strong> MOBIFLEX1</p>
+</div>
+</main>
+<script>
+const API = '/api';
+const dists=['Balaka','Blantyre','Chikwawa','Chiradzulu','Chitipa','Dedza','Dowa','Karonga','Kasungu','Likoma','Lilongwe','Machinga','Mangochi','Mchinji','Mulanje','Mwanza','Mzimba','Neno','Nkhatabay','Nkhotakota','Nsanje','Ntcheu','Ntchisi','Phalombe','Rumphi','Salima','Thyolo','Zomba'];
+['md','cd','jd'].forEach(id=>{const s=document.getElementById(id);dists.forEach(x=>{const o=document.createElement('option');o.textContent=x;if(x==='Lilongwe')o.selected=true;s.appendChild(o);});});
+function go(id,b){document.querySelectorAll('.sec').forEach(x=>x.classList.remove('on'));document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));document.getElementById(id).classList.add('on');b.classList.add('on');}
+
+async function sendMerch(e){
+  e.preventDefault();
+  const f=document.getElementById('f-merch'), m=document.getElementById('mm');
+  m.className='msg ok'; m.textContent='Submitting your Merchant Application...';
+  try{
+    const r=await fetch(API+'/public-job-apply',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fullName:mo.value+' ('+ms.value+')',phone:mp.value,email:me.value,district:md.value,roleApplied:'Merchant Shop Partner',experience:'Shop: '+ms.value+' | Pass: '+mw.value})});
+    const d=await r.json();
+    if(d.success){ f.style.display='none'; m.className='msg ok'; m.innerHTML='Application Submitted! Reference: <b>'+d.application.id+'</b><br>Your Merchant Application has been sent to MobiFlex Admin. Please wait for Admin review and approval.'; }
+    else{ m.className='msg err'; m.textContent=d.message||'Submission failed.'; }
+  }catch(err){ m.className='msg err'; m.textContent='Network busy waking server — click Submit again in 5 seconds.'; }
+}
+
+async function sendComp(e){
+  e.preventDefault();
+  const f=document.getElementById('f-comp'), m=document.getElementById('cm');
+  m.className='msg ok'; m.textContent='Submitting your Company Application...';
+  try{
+    const r=await fetch(API+'/register-company',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({companyName:cn.value,ownerName:co.value,signedBy:co.value,phone:cp.value,email:ce.value,password:cw.value,town:cd.value,agreedTerms:true})});
+    const d=await r.json();
+    if(d.success){ f.style.display='none'; m.className='msg ok'; m.innerHTML='Company Application Submitted! Company ID: <b>'+(d.company?.companyId||'')+'</b><br>Your application has been sent to MobiFlex Admin. Please wait for Admin approval.'; }
+    else{ m.className='msg err'; m.textContent=d.message||'Registration failed.'; }
+  }catch(err){ m.className='msg err'; m.textContent='Network busy waking server — click Submit again in 5 seconds.'; }
+}
+
+function readDataUrl(file){
+  return new Promise((res)=>{
+    if(!file) return res('');
+    const rd=new FileReader();
+    rd.onload=()=>res(String(rd.result||''));
+    rd.readAsDataURL(file);
+  });
+}
+async function sendJob(e){
+  e.preventDefault();
+  const f=document.getElementById('f-job'), m=document.getElementById('jm');
+  const nid=document.getElementById('jnid').value.trim().toUpperCase();
+  if(!/^[A-Z0-9]{8}$/.test(nid)){
+    m.className='msg err'; m.textContent='❌ Invalid Malawi National ID! Enter your exact 8-character Malawi National ID Number.'; return;
+  }
+  const fFront=document.getElementById('jid-front').files[0];
+  const fBack=document.getElementById('jid-back').files[0];
+  if(!fFront || !fBack){
+    m.className='msg err'; m.textContent='❌ Upload BOTH Front and Back photos of your Malawi National ID.'; return;
+  }
+  m.className='msg ok'; m.textContent='⏳ Verifying Malawi National ID & Submitting Application to Admin & Email...';
+  try{
+    const idFrontPhoto=await readDataUrl(fFront);
+    const idBackPhoto=await readDataUrl(fBack);
+    const certificatePdf=await readDataUrl(document.getElementById('jcert').files[0]);
+    const r=await fetch(API+'/public-job-apply',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fullName:jn.value,nationalId:nid,idFrontPhoto,idBackPhoto,phone:jp.value,email:je.value,district:jd.value,roleApplied:jr.value,qualification:jqual.value,certificatePdf,experience:jx.value,applicantSignature:jsig.value})});
+    const d=await r.json();
+    if(d.success){ f.style.display='none'; m.className='msg ok'; m.innerHTML='✓ Full Application Submitted! Reference: <b>'+d.application.id+'</b><br>Your Malawi ID, Qualification, and Profile have been sent to MobiFlex Admin &amp; Email. Please wait for Admin review.'; }
+    else{ m.className='msg err'; m.textContent=d.message||'Submission failed.'; }
+  }catch(err){ m.className='msg err'; m.textContent='Network busy — click Submit again in 5 seconds.'; }
+}
+
+async function chkJob(){
+  const ph=kp.value.replace(/\D/g,'').slice(-9), m=document.getElementById('km');
+  m.className='msg ok'; m.textContent='Checking MobiFlex Admin approval status...';
+  try{
+    const r=await fetch(API+'/state');
+    const d=await r.json();
+    const f=(d.publicJobApplications||[]).find(j=>String(j.phone||'').replace(/\D/g,'').slice(-9)===ph);
+    if(!f){m.className='msg err';m.textContent='No application found for this phone number.';return;}
+    if(f.status!=='APPROVED'){m.className='msg err';m.textContent='Status: '+f.status+' — Still awaiting MobiFlex Admin approval. Please check back later.';return;}
+    m.className='msg ok';
+    m.innerHTML='Approved! Role: <b>'+f.roleApplied+'</b><br>Login Email: <b>'+f.issuedEmail+'</b> | Password: <b>'+f.issuedPassword+'</b><br><a class="btn amber" href="'+f.appInstallLink+'" target="_blank">Open &amp; Install Your App on Phone</a>';
+  }catch(err){m.className='msg err';m.textContent='Could not check status right now. Try again in 5 seconds.';}
+}
+</script>
+</body>
+</html>
